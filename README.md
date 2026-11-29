@@ -98,11 +98,3 @@ DPD reconciliation (computed installment DPD vs source `SK_DPD`):
 - 41,261 of them - installment paid in full, but 90+ days late; 13,587 - never paid in full.
 
 Full numbers in `docs/default_definition.md`.
-
-## Limitations
-
-- The calendar is synthetic. The source has only day/month offsets, every date comes from one anchor `2018-05-01`.
-- The macro join is illustrative. Home Credit's country is not disclosed, ECB series are euro area.
-- Only the DPD part of the default definition, no materiality and no unlikeliness-to-pay.
-- `default_flag` is not `TARGET`. It describes previous contracts, `TARGET` is the current application.
-- No schedule - the pipeline and jobs are run by hand.
