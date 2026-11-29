@@ -1,6 +1,6 @@
 # Credit Risk Lakehouse
 
-A medallion lakehouse on Databricks Free Edition for the [Home Credit Default Risk](https://www.kaggle.com/competitions/home-credit-default-risk) data and ECB macro series. The output is `gold.client_month` - one row per client and month with max DPD, a 90+ DPD default flag, exposure and macro columns - plus an SCD2 history and reproducible model-validation snapshots.
+A medallion lakehouse on Databricks for the [Home Credit Default Risk](https://www.kaggle.com/competitions/home-credit-default-risk) data and ECB macro series. The output is `gold.client_month` - one row per client and month with max DPD, a 90+ DPD default flag, exposure and macro columns - plus an SCD2 history and reproducible model-validation snapshots.
 
 ## What is inside
 
@@ -57,9 +57,10 @@ Full run on `dev`:
 cd infra/terraform && terraform init && terraform apply -var-file=envs/dev.tfvars && cd ../..   # schemas and volume
 uv run python -m credit_risk.ingestion.kaggle_landing --source-dir data --catalog credit_risk_dev   # upload Kaggle files
 uv run python -m credit_risk.ingestion.ecb --catalog credit_risk_dev                               # fetch ECB series
-uv run python -m credit_risk.ingestion.demo_correction --source-dir data --catalog credit_risk_dev # second version for SCD2
 databricks bundle deploy -t dev                                    # deploy pipeline and jobs
-databricks bundle run credit_risk_pipeline -t dev                  # run the pipeline
+databricks bundle run credit_risk_pipeline -t dev                  # first load
+uv run python -m credit_risk.ingestion.demo_correction --source-dir data --catalog credit_risk_dev   # second version for SCD2, only after the first load
+databricks bundle run credit_risk_pipeline -t dev                  # load the correction
 databricks bundle run dq_report_job -t dev                         # expectation results
 databricks bundle run validation_snapshot_job -t dev --params as_of_month=2018-04-01   # validation snapshot
 uv run pytest tests/integration -q                                 # check the dev catalog
@@ -67,7 +68,6 @@ uv run pytest tests/integration -q                                 # check the d
 
 Notes:
 
-- On Free Edition the catalog can not be created through the REST API, only with `CREATE CATALOG` in SQL. Terraform imports it.
 - Run `dq_report_job` after each pipeline update, the integration tests compare it with the event log.
 - Prod: merge to `main` deploys the definitions, nothing is run. Data and runs on prod are manual, same commands with `-t prod` and `--catalog credit_risk_prod`. Terraform for prod uses `terraform workspace select prod` and `envs/prod.tfvars`, then switch back to `default`.
 - The integration tests can check prod too:
@@ -84,7 +84,7 @@ Tables measured on `credit_risk_dev`, 2026-10-09 - 2026-10-11. Tests and a full 
 |---------------|------:|
 | `gold.client_month` rows | 15,124,050 |
 | `gold.client_month` clients | 344,074 |
-| `gold.client_month` months | 96 |
+| `gold.client_month` months | 97 |
 | `gold.contract_month` rows | 13,932,955 |
 | Client-months in default | 169,027 |
 | Clients in default | 7,241 |
