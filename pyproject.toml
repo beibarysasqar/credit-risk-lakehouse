@@ -1,0 +1,44 @@
+[project]
+name = "credit-risk"
+version = "0.1.0"
+description = "Medallion lakehouse on Home Credit Default Risk and ECB macro data"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+# Spark is provided by the Databricks serverless environment: the wheel must not pull it in.
+dependencies = []
+
+[project.scripts]
+validation_snapshot = "credit_risk.jobs.validation_snapshot:main"
+dq_report = "credit_risk.jobs.dq_report:main"
+
+[dependency-groups]
+dev = [
+    # Local Spark for the unit tests. Keep both on the Spark major/minor of the Databricks
+    # serverless environment.
+    "pyspark==4.0.*",
+    "delta-spark==4.0.*",
+    "pytest>=8",
+    "ruff>=0.6",
+    # Files API uploads and SQL checks in integration tests. Never databricks-connect.
+    "databricks-sdk>=0.60",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/credit_risk"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = ["integration: queries the deployed dev catalog, needs Databricks auth"]
